@@ -1,0 +1,26 @@
+[project]
+name = "credit-predictor"
+version = "0.1.0"
+description = "Bank marketing prediction pipeline"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=3.0.1",
+    "numpy>=2.4.3",
+    "scikit-learn>=1.8.0",
+    "joblib>=1.5.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

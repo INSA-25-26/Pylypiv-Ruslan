@@ -7,14 +7,14 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, classification_report
 
 
-from preprocessors import (
+from credit_predictor.preprocessors import (
     UnknownToNaN,
     ColumnDropper,
     CategoricalImputer,
     NumericalImputer,
-    OneHotEncoder
+    OneHotEncoder,
 )
-from data_manager import save_pipeline
+from credit_predictor.data_manager import save_pipeline
 
 
 RANSOM_STATE = 42

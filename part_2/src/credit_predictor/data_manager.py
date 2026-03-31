@@ -1,6 +1,5 @@
 import joblib
 from pathlib import Path
-
 PIPELINE_PATH = Path(__file__).parent / "model" / "credit_pipeline.joblib"
 
 
