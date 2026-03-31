@@ -65,6 +65,7 @@ class OneHotEncoder(BaseEstimator, TransformerMixin):
             columns=self.variables,
             drop_first=True
         ).columns.tolist()
+        return self
 
     def transform(self, X):
         X = X.copy()
