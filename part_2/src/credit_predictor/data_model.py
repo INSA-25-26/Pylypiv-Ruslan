@@ -16,10 +16,10 @@ class Record(BaseModel):
     contact:str
     month:str
     day_of_week:str
+    poutcome: str
     campaign:int
     pdays:int
     previous:int
-    poutcome:int
     emp_var_rate:float
     cons_price_idx:float
     cons_conf_idx:float

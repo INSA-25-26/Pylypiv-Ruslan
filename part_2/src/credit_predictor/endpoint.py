@@ -6,6 +6,13 @@ from credit_predictor.version import __version__
 from credit_predictor.config import PIPELINE_VERSION
 from credit_predictor.data_model import RpcRequest, RpcResponse, RpcError, Result, Prediction, Error
 
+# to save sequence of input columns
+ORIGINAL_COLUMNS = [
+    "age", "job", "marital", "education", "default", "housing", "loan",
+    "contact", "month", "day_of_week", "duration", "campaign", "pdays",
+    "previous", "poutcome", "emp.var.rate", "cons.price.idx",
+    "cons.conf.idx", "euribor3m", "nr.employed",
+]
 app = FastAPI(title="Bank Marketing Predictor")
 
 pipelines = defaultdict(load_pipeline)
@@ -16,13 +23,15 @@ def _record_to_row(record) ->dict:
     data["emp.var.rate"] = data.pop("emp_var_rate")
     data["cons.price.idx"] = data.pop("cons_price_idx")
     data["cons.conf.idx"] = data.pop("cons_conf_idx")
+    data["nr.employed"] = data.pop("nr_employed")
     data["default"] = "no"
     data["duration"] = 0
     return data
 
 def predict(params):
     pipe = pipelines[params.pipeline]
-    X = pd.DataFrame([_record_to_row(r) for r in params.data])
+    rows = [_record_to_row(r) for r in params.data]
+    X = pd.DataFrame(rows, columns=ORIGINAL_COLUMNS)
 
     labels =pipe.predict(X)
 
