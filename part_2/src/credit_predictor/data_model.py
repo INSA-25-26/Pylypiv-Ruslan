@@ -46,7 +46,7 @@ class Error(BaseModel):
 
 class RpcRequest(BaseModel):
     jsonrpc: Literal["2.0"]
-    method: Literal["pipeline/predict", pipeline/predicted_proba]
+    method: Literal["pipeline/predict", "pipeline/predict_proba"]
     params: Params
     id: int | None=None
 
