@@ -5,7 +5,7 @@ from sklearn.feature_selection import SelectKBest,  f_classif
 from sklearn.neural_network import MLPClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, classification_report
-
+from credit_predictor.config import DATA_PATH
 
 from credit_predictor.preprocessors import (
     UnknownToNaN,
@@ -33,7 +33,7 @@ CAT_COLS = [
     "contact", "month", "day_of_week", "poutcome",
 ]
 
-def load_data(path:str = r"Q:\PythonProjects\pythonProject\INSA\Pylypiv-Ruslan\part_1\data\bank-additional-full.csv"):
+def load_data(path:str = DATA_PATH):
     df = pd.read_csv(path, sep=";")
     X = df.drop("y", axis=1)
     y = df["y"].map({"yes": 1, "no": 0})

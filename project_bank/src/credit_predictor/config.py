@@ -6,6 +6,9 @@ from credit_predictor.version import __version__
 
 
 PACKAGE_ROOT = Path(credit_predictor.__file__).resolve().parent
+PROJECT_BANK_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = PROJECT_BANK_ROOT.parent
+DATA_PATH = REPO_ROOT / "part_1" / "data" / "bank-additional-full.csv"
 
 PIPELINE_VERSION = os.getenv("PIPELINE_VERSION", __version__)
 TRAINED_MODEL_DIR = Path(os.getenv("TRAINED_MODEL_DIR", PACKAGE_ROOT / "models"))
