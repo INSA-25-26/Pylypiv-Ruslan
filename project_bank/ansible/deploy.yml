@@ -1,0 +1,103 @@
+- name: Deploy credit-predictor stack
+  hosts: all
+  become: true
+
+  vars:
+    # Override at runtime, e.g.:
+    #   ansible-playbook deploy.yml -e image=ghcr.io/<user>/credit-predictor:latest
+    image: "credit-predictor:latest"
+    app_dir: /opt/credit_predictor
+
+  tasks:
+    - name: Ensure app directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Ensure conf directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}/conf"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Render compose.yml on VM
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/compose.yml"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        content: |
+          services:
+            credit_predictor:
+              image: {{ image }}
+              container_name: credit_predictor
+              ports:
+                - "8000:8000"
+              environment:
+                LOG_LEVEL: "INFO"
+              restart: unless-stopped
+
+            prometheus:
+              image: prom/prometheus
+              container_name: prometheus
+              volumes:
+                - prometheus_data:/prometheus
+                - ./conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+              command:
+                - "--config.file=/etc/prometheus/prometheus.yml"
+              ports:
+                - "9090:9090"
+              restart: unless-stopped
+              depends_on:
+                - credit_predictor
+
+            grafana:
+              image: grafana/grafana
+              container_name: grafana
+              ports:
+                - "3000:3000"
+              volumes:
+                - grafana_data:/var/lib/grafana
+              environment:
+                GF_SECURITY_ADMIN_USER: "admin"
+                GF_SECURITY_ADMIN_PASSWORD: "admin"
+              restart: unless-stopped
+              depends_on:
+                - prometheus
+
+          volumes:
+            prometheus_data:
+            grafana_data:
+
+    - name: Copy Prometheus config
+      ansible.builtin.copy:
+        src: ../conf/prometheus.yml
+        dest: "{{ app_dir }}/conf/prometheus.yml"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+
+    - name: Pull latest images
+      ansible.builtin.command:
+        cmd: docker compose pull
+        chdir: "{{ app_dir }}"
+
+    - name: Start the stack
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: "{{ app_dir }}"
+
+    - name: Show running containers
+      ansible.builtin.command:
+        cmd: docker ps
+      register: ps_out
+      changed_when: false
+
+    - name: Print container status
+      ansible.builtin.debug:
+        var: ps_out.stdout_lines
