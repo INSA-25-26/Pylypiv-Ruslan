@@ -78,9 +78,14 @@ async def info():
 
 async def json_rpc(request: RpcRequest) -> RpcResponse | RpcError:
     try:
-        log.debug(
-            f"JSON RPC call {request.method}:{request.params.pipeline} "
-            f"with {len(request.params.data)} records"
+        log.info(
+            "JSON-RPC call received",
+            extra={
+                "event": "rpc_call",
+                "method": request.method,
+                "pipeline": request.params.pipeline,
+                "records": len(request.params.data),
+            },
         )
         result = await run_in_threadpool(predict, request.params)
         return RpcResponse(
@@ -89,7 +94,10 @@ async def json_rpc(request: RpcRequest) -> RpcResponse | RpcError:
             id=request.id,
         )
     except Exception as e:
-        log.exception(e)
+        log.exception(
+            "JSON-RPC call failed",
+            extra={"event": "rpc_error", "method": request.method},
+        )
         return RpcError(
             jsonrpc="2.0",
             error=Error(code=-32000, message=str(e)),
@@ -122,10 +130,32 @@ async def json_rpc_with_metrics(request: RpcRequest) -> RpcResponse | RpcError:
                     prediction_distribution.labels(
                         pipeline=result.pipeline, label=str(label)
                     ).observe(proba)
+
+        log.info(
+            "JSON-RPC call completed",
+            extra={
+                "event": "rpc_done",
+                "method": request.method,
+                "pipeline": result.pipeline,
+                "predictions": len(result.predictions),
+                "duration_ms": round(duration * 1000, 2),
+                "status": "success",
+            },
+        )
     else:
         rpc_requests_total.labels(
             method=request.method, status="error"
         ).inc()
+
+        log.warning(
+            "JSON-RPC call completed with error",
+            extra={
+                "event": "rpc_done",
+                "method": request.method,
+                "duration_ms": round(duration * 1000, 2),
+                "status": "error",
+            },
+        )
 
     return response
 
@@ -136,8 +166,12 @@ app.mount("/metrics", make_asgi_app())
 
 if __name__ == "__main__":
     log.info(
-        f"Starting Credit predictor {__version__}, "
-        f"default pipeline: {PIPELINE_VERSION}"
+        "Starting Credit predictor",
+        extra={
+            "event": "startup",
+            "version": __version__,
+            "default_pipeline": PIPELINE_VERSION,
+        },
     )
     pipelines[PIPELINE_VERSION]  # precache default pipeline
 

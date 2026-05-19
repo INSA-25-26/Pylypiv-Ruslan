@@ -17,14 +17,6 @@
         group: ubuntu
         mode: "0755"
 
-    - name: Ensure conf directory exists
-      ansible.builtin.file:
-        path: "{{ app_dir }}/conf"
-        state: directory
-        owner: ubuntu
-        group: ubuntu
-        mode: "0755"
-
     - name: Render compose.yml on VM
       ansible.builtin.copy:
         dest: "{{ app_dir }}/compose.yml"
@@ -40,11 +32,13 @@
                 - "8000:8000"
               environment:
                 LOG_LEVEL: "INFO"
+                LOG_FORMAT: "json"
               restart: unless-stopped
 
             prometheus:
               image: prom/prometheus
               container_name: prometheus
+              user: root
               volumes:
                 - prometheus_data:/prometheus
                 - ./conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -56,31 +50,59 @@
               depends_on:
                 - credit_predictor
 
+            loki:
+              image: grafana/loki
+              container_name: loki
+              user: root
+              command: -config.file=/etc/loki/local-config.yaml
+              volumes:
+                - loki_data:/loki
+              ports:
+                - "3100:3100"
+              restart: unless-stopped
+
+            promtail:
+              image: grafana/promtail
+              container_name: promtail
+              command: -config.file=/etc/promtail/promtail.yml
+              volumes:
+                - ./conf/promtail.yml:/etc/promtail/promtail.yml:ro
+                - /var/run/docker.sock:/var/run/docker.sock
+              restart: unless-stopped
+              depends_on:
+                - loki
+
             grafana:
               image: grafana/grafana
               container_name: grafana
+              user: root
               ports:
                 - "3000:3000"
               volumes:
                 - grafana_data:/var/lib/grafana
+                - ./conf/grafana/provisioning:/etc/grafana/provisioning:ro
+                - ./conf/grafana/dashboards:/var/lib/grafana/dashboards:ro
               environment:
                 GF_SECURITY_ADMIN_USER: "admin"
                 GF_SECURITY_ADMIN_PASSWORD: "admin"
               restart: unless-stopped
               depends_on:
                 - prometheus
+                - loki
 
           volumes:
             prometheus_data:
             grafana_data:
+            loki_data:
 
-    - name: Copy Prometheus config
+    - name: Copy conf directory (prometheus, promtail, grafana provisioning)
       ansible.builtin.copy:
-        src: ../conf/prometheus.yml
-        dest: "{{ app_dir }}/conf/prometheus.yml"
+        src: ../conf/
+        dest: "{{ app_dir }}/conf/"
         owner: ubuntu
         group: ubuntu
         mode: "0644"
+        directory_mode: "0755"
 
     - name: Pull latest images
       ansible.builtin.command:
